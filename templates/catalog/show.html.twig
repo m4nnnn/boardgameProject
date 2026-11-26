@@ -1,0 +1,146 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ game.title }} - GameHub{% endblock %}
+
+{% block body %}
+<div class="container py-5">
+    <a href="{{ path('app_home') }}" class="btn btn-link ps-0 mb-3">&larr; Retour au catalogue</a>
+
+    <div class="card shadow-sm mb-5">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="mb-0">{{ game.title }}</h1>
+                {% if game.category %}
+                    <span class="badge bg-primary fs-6">{{ game.category.name }}</span>
+                {% endif %}
+            </div>
+
+            <p class="lead">{{ game.description }}</p>
+
+            <div class="row text-center border-top pt-3 mt-4">
+                <div class="col-md-4">
+                    <span class="text-muted d-block">Joueurs</span>
+                    <strong>{{ game.minPlayers }} à {{ game.maxPlayers }} joueurs</strong>
+                </div>
+                <div class="col-md-4">
+                    <span class="text-muted d-block">Durée moyenne</span>
+                    <strong>{{ game.duration }} minutes</strong>
+                </div>
+                <div class="col-md-4">
+                    <span class="text-muted d-block">Âge minimum</span>
+                    <strong>Dès {{ game.minAge }} ans</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="h4 mb-3">Prochaines soirées pour ce jeu</h2>
+
+    {% if game.gameNights is not empty %}
+        <div class="list-group shadow-sm mb-5">
+            {% for night in game.gameNights %}
+                {% set remainingSpots = night.maxParticipants - night.reservations|length %}
+                {% set alreadyBooked = false %}
+                {% if app.user %}
+                    {% for res in night.reservations %}
+                        {% if res.user == app.user %}
+                            {% set alreadyBooked = true %}
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+
+                <div class="list-group-item d-flex justify-content-between align-items-center p-3">
+                    <div>
+                        <h5 class="mb-1">{{ night.dateTime|date('d/m/Y à H:i') }}</h5>
+                        <p class="mb-0 text-muted">
+                            <strong>Salle :</strong> {{ night.location }} &bull;
+                            <strong>Places restantes :</strong>
+                            {% if remainingSpots > 0 %}
+                                <span class="text-success fw-bold">{{ remainingSpots }} / {{ night.maxParticipants }}</span>
+                            {% else %}
+                                <span class="text-danger fw-bold">Complet</span>
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <div>
+                        {% if app.user %}
+                            {% if alreadyBooked %}
+                                <span class="badge bg-success py-2 px-3">Déjà inscrit</span>
+                            {% elseif remainingSpots > 0 %}
+                                <form method="post" action="{{ path('app_reservation_book', { id: night.id }) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('book' ~ night.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-primary">Réserver ma place</button>
+                                </form>
+                            {% else %}
+                                <button class="btn btn-sm btn-secondary" disabled>Complet</button>
+                            {% endif %}
+                        {% else %}
+                            {% if remainingSpots > 0 %}
+                                <a href="{{ path('app_login') }}" class="btn btn-sm btn-outline-primary">
+                                    Connectez-vous pour réserver
+                                </a>
+                            {% else %}
+                                <button class="btn btn-sm btn-secondary" disabled>Complet</button>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-secondary mb-5">Aucune soirée prévue pour ce jeu pour le moment.</div>
+    {% endif %}
+
+    <hr class="my-5">
+
+    <div class="row g-4">
+        <div class="col-md-7">
+            <h2 class="h4 mb-3">Avis des joueurs ({{ game.reviews|length }})</h2>
+
+            {% if game.reviews is not empty %}
+                <div class="d-flex flex-column gap-3">
+                    {% for review in game.reviews %}
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <strong>{{ review.user.userIdentifier }}</strong>
+                                    <span class="badge bg-warning text-dark">{{ review.rating }} / 5</span>
+                                </div>
+                                <p class="card-text mb-1">{{ review.comment }}</p>
+                                {% if review.createdAt is defined and review.createdAt %}
+                                    <small class="text-muted">Publié le {{ review.createdAt|date('d/m/Y') }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-light border">Aucun avis pour le moment. Soyez le premier à donner votre note !</div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h3 class="h5 mb-3">Laisser un avis</h3>
+                    {% if app.user %}
+                        {{ form_start(reviewForm) }}
+                            <div class="mb-3">
+                                {{ form_row(reviewForm.rating) }}
+                            </div>
+                            <div class="mb-3">
+                                {{ form_row(reviewForm.comment) }}
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Publier mon avis</button>
+                        {{ form_end(reviewForm) }}
+                    {% else %}
+                        <p class="text-muted mb-3">Vous devez être connecté pour noter ce jeu.</p>
+                        <a href="{{ path('app_login') }}" class="btn btn-outline-primary w-100">Se connecter</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

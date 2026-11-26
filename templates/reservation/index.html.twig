@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes réservations - GameHub{% endblock %}
+
+{% block body %}
+<div class="container py-5">
+    <h1 class="mb-4">Mes réservations</h1>
+
+    {% if reservations is not empty %}
+        <div class="table-responsive shadow-sm rounded">
+            <table class="table table-hover align-middle mb-0 bg-white">
+                <thead class="table-light">
+                    <tr>
+                        <th>Jeu</th>
+                        <th>Date et heure</th>
+                        <th>Salle</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reservation in reservations %}
+                        <tr>
+                            <td>
+                                <a href="{{ path('app_catalog_show', { id: reservation.gameNight.game.id }) }}" class="fw-bold text-decoration-none">
+                                    {{ reservation.gameNight.game.title }}
+                                </a>
+                            </td>
+                            <td>{{ reservation.gameNight.dateTime|date('d/m/Y à H:i') }}</td>
+                            <td>{{ reservation.gameNight.location }}</td>
+                            <td class="text-end">
+                                <form method="post" action="{{ path('app_reservation_cancel', { id: reservation.id }) }}" class="d-inline" onsubmit="return confirm('Voulez-vous vraiment annuler cette réservation ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ reservation.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            Vous n'avez aucune réservation pour le moment. <a href="{{ path('app_home') }}" class="alert-link">Découvrir le catalogue</a>.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
